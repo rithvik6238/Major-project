@@ -1,0 +1,50 @@
+# Secrets
+.env
+*.key
+*.pem
+
+# Firebase (service-account key = admin secret; web config is generated)
+key.json
+*-firebase-adminsdk-*.json
+firebase_web_config.json
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.venv312/
+venv/
+env/
+
+# Runtime artifacts
+reports/*.json
+static/scans/
+static/chart.png
+*.log
+!.gitkeep
+
+# Uploaded resource library (books are large + user-specific)
+resources/*
+!resources/.gitkeep
+
+# Test / tooling
+.pytest_cache/
+.coverage
+htmlcov/
+report.html
+
+# Local assistant/tooling state
+.agents/
+.claude/
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

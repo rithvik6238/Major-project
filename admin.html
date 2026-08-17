@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Talos — Admin · Defense</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/static/style.css" />
+<style>
+  body { overflow: auto; }
+  .admin-wrap { max-width: 1000px; margin: 0 auto; padding: 28px 22px; }
+  .admin-top { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
+  .admin-top h1 { font-size: 22px; margin: 0; }
+  .admin-badge { font-size: 11px; font-weight: 700; color: var(--crit); background: rgba(255,77,106,.1); border: 1px solid rgba(255,77,106,.3); padding: 4px 10px; border-radius: 999px; letter-spacing: .5px; }
+  .admin-top .dfx-live { margin-left: auto; }
+  .dfx-live { font-size: 12px; color: var(--accent); display: inline-flex; align-items: center; gap: 6px; }
+  .dfx-live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); animation: pulse 1.4s infinite; }
+  .admin-section { margin-top: 22px; }
+  .admin-section > h2 { font-size: 14px; color: var(--muted); margin: 0 0 10px; }
+  .admin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 720px){ .admin-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="admin-wrap">
+  <div class="admin-top">
+    <div class="brand-mark">🛡️</div>
+    <h1>Talos Admin</h1>
+    <span class="admin-badge">DEFENSE</span>
+    <span class="dfx-live">live</span>
+  </div>
+
+  <div class="dfx-stats" id="stats"></div>
+
+  <div class="admin-section">
+    <h2>Attacks by type</h2>
+    <div class="kw kw-chart" id="byType" style="margin:0"></div>
+  </div>
+
+  <div class="admin-grid">
+    <div class="admin-section">
+      <h2>Blocked IPs <span style="color:var(--muted-2);font-weight:400">(auto-block)</span></h2>
+      <div class="dfx-list" id="blocked"></div>
+    </div>
+    <div class="admin-section">
+      <h2>Recent attacks</h2>
+      <div class="dfx-list" id="feed"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const el = (t, c, h) => { const n = document.createElement(t); if (c) n.className = c; if (h != null) n.innerHTML = h; return n; };
+  const esc = (s) => (s == null ? "" : String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])));
+  const PAL = ["#ff4d6a", "#ff8a3d", "#ffce3d", "#6d8bff", "#2ee6c4", "#b794ff", "#4db5ff"];
+
+  async function load() {
+    let d;
+    try { d = await (await fetch("/api/admin/defense")).json(); } catch (e) { return; }
+
+    const stats = $("#stats"); stats.innerHTML = "";
+    [["blocked now", d.blocked_count, "danger"], ["attacks total", d.events_total, "warn"], ["status", d.enabled ? "ON" : "OFF", "accent"]]
+      .forEach(([l, v, c]) => stats.appendChild(el("div", "dfx-stat " + c, `<b>${esc(v)}</b><span>${esc(l)}</span>`)));
+
+    const bt = $("#byType"); bt.innerHTML = "";
+    const entries = Object.entries(d.attacks_by_type || {}).sort((a, b) => b[1] - a[1]);
+    if (!entries.length) { bt.appendChild(el("div", "dfx-empty", "No attacks yet.")); }
+    else {
+      const max = Math.max(1, ...entries.map(([, v]) => v));
+      const bars = el("div", "kchart-bars");
+      entries.forEach(([k, v], i) => {
+        const row = el("div", "kchart-row");
+        row.innerHTML = `<span class="kchart-label">${esc(k)}</span><div class="kchart-track"><div class="kchart-fill" style="background:${PAL[i % PAL.length]}"></div></div><span class="kchart-val">${esc(v)}</span>`;
+        bars.appendChild(row);
+        requestAnimationFrame(() => { const f = row.querySelector(".kchart-fill"); if (f) f.style.width = (v / max * 100) + "%"; });
+      });
+      bt.appendChild(bars);
+    }
+
+    const bl = $("#blocked"); bl.innerHTML = "";
+    if (!(d.blocked_ips || []).length) bl.appendChild(el("div", "dfx-empty", "No IPs blocked 🟢"));
+    (d.blocked_ips || []).forEach((b) => {
+      const row = el("div", "dfx-ip");
+      row.innerHTML = `<span class="dfx-ipaddr">${esc(b.ip)}</span><span class="dfx-exp">${Math.ceil(b.expires_in_seconds / 60)}m left</span><button class="dfx-unblock">unblock</button>`;
+      row.querySelector(".dfx-unblock").addEventListener("click", async () => {
+        try { await fetch("/api/admin/defense/unblock", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ip: b.ip }) }); } catch (e) { /* noop */ }
+        load();
+      });
+      bl.appendChild(row);
+    });
+
+    const fd = $("#feed"); fd.innerHTML = "";
+    if (!(d.recent_events || []).length) fd.appendChild(el("div", "dfx-empty", "No attacks detected yet."));
+    (d.recent_events || []).forEach((e) =>
+      fd.appendChild(el("div", "dfx-event", `<span class="dfx-time">${esc(e.ts)}</span><span class="dfx-etype">${esc(e.type)}</span><span class="dfx-ipaddr">${esc(e.ip)}</span>`)));
+  }
+
+  load();
+  setInterval(load, 4000);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Talos — AI Security Assistant</title>
+<meta name="description" content="Chat with an AI to scan websites for security vulnerabilities, in plain language." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css" />
+<link rel="stylesheet" href="/static/style.css?v=3" />
+<link rel="stylesheet" href="/static/arcade.css?v=3" />
+<!-- TALOS{v13w_s0urc3_pr0} — 🚩 you read the page source. Submit this in Arcade → Flag Console for points. -->
+<script>/* apply saved terminal skin before first paint (avoids a flash) */try{var _th=localStorage.getItem('talos-theme');if(_th&&_th!=='default')document.documentElement.classList.add('theme-'+_th);}catch(e){}</script>
+</head>
+<body>
+<div class="app">
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark">🛡️</div>
+      <div class="brand-text">
+        <h1>Talos</h1>
+        <span>AI Security Assistant</span>
+      </div>
+    </div>
+
+    <button class="new-chat" id="newChat">＋ New conversation</button>
+
+    <div class="side-section history-section" id="historySection" hidden>
+      <h2>Your chats</h2>
+      <div class="history" id="historyList"></div>
+    </div>
+
+    <div class="side-section scan-history-section" id="scanHistorySection" hidden>
+      <h2>Scan history</h2>
+      <div class="history" id="scanHistoryList"></div>
+    </div>
+
+    <div class="side-section toolkit-section">
+      <h2>Security toolkit</h2>
+      <div class="tk-tabs">
+        <button class="tk-tab active" data-tk="pw">🔑 Password</button>
+        <button class="tk-tab" data-tk="hash">🔐 Hash</button>
+        <button class="tk-tab" data-tk="jwt">🪙 JWT</button>
+        <button class="tk-tab" data-tk="ip">🌐 IP</button>
+      </div>
+      <!-- password checker -->
+      <div class="tk-panel" id="tk-pw">
+        <input class="tk-input" id="tkPwInput" type="password" placeholder="Type any password…" autocomplete="off"/>
+        <div class="tk-strength-wrap"><div class="tk-strength-bar"><div id="tkPwBar"></div></div><span id="tkPwLabel">—</span></div>
+        <div class="tk-row"><div class="tk-chip" id="tkPwEntropy"></div><div class="tk-chip" id="tkPwCrack"></div></div>
+        <div class="tk-issues" id="tkPwIssues"></div>
+        <div style="display:flex;gap:8px">
+          <button class="tk-btn" id="tkPwCheck" style="flex:1">Check via API</button>
+          <button class="tk-btn" id="tkPwRoast" style="flex:1" title="Let Talos roast this password">🎭 Roast it</button>
+        </div>
+        <div class="tk-result" id="tkPwResult" hidden></div>
+      </div>
+      <!-- hash -->
+      <div class="tk-panel" id="tk-hash" style="display:none">
+        <input class="tk-input" id="tkHashInput" placeholder="Text to hash…" autocomplete="off"/>
+        <select class="tk-sel" id="tkHashAlgo"><option>sha256</option><option>sha512</option><option>sha1</option><option>md5</option></select>
+        <button class="tk-btn" id="tkHashRun">Hash it</button>
+        <div class="tk-result" id="tkHashResult" hidden></div>
+      </div>
+      <!-- jwt -->
+      <div class="tk-panel" id="tk-jwt" style="display:none">
+        <textarea class="tk-input" id="tkJwtInput" rows="3" placeholder="Paste a JWT token…"></textarea>
+        <button class="tk-btn" id="tkJwtRun">Decode</button>
+        <div class="tk-result" id="tkJwtResult" hidden></div>
+      </div>
+      <!-- ip lookup -->
+      <div class="tk-panel" id="tk-ip" style="display:none">
+        <input class="tk-input" id="tkIpInput" placeholder="IP address e.g. 8.8.8.8" autocomplete="off"/>
+        <button class="tk-btn" id="tkIpRun">Look up</button>
+        <div class="tk-result" id="tkIpResult" hidden></div>
+      </div>
+    </div>
+
+    <div class="quick-scan">
+      <label>Quick scan a website</label>
+      <div class="quick-scan-row">
+        <input id="quickScanUrl" type="text" placeholder="yoursite.com" autocomplete="off" />
+        <button id="quickScanBtn" title="Scan">→</button>
+      </div>
+    </div>
+
+    <div class="side-section">
+      <h2>🎓 Learn</h2>
+      <div class="learn-nav">
+        <button class="learn-btn" data-academy="dashboard"><span class="lb-ic">🏠</span>Dashboard<span class="lb-x">›</span></button>
+        <button class="learn-btn" data-academy="skilltree"><span class="lb-ic">🌳</span>Skill Tree<span class="lb-x">›</span></button>
+        <button class="learn-btn" data-academy="flashcards"><span class="lb-ic">🗂️</span>Flashcards<span class="lb-x">›</span></button>
+        <button class="learn-btn" data-academy="daily"><span class="lb-ic">⚡</span>Daily Challenge<span class="lb-x">›</span></button>
+        <button class="learn-btn" data-academy="exam"><span class="lb-ic">🎯</span>Exam Simulator<span class="lb-x">›</span></button>
+        <button class="learn-btn" data-academy="certs"><span class="lb-ic">📜</span>Certificates<span class="lb-x">›</span></button>
+      </div>
+      <div class="ac-player" id="acPlayer" title="Open your learning dashboard"></div>
+    </div>
+
+    <div class="side-footer">
+      <div class="status-pill" id="statusPill"><span class="dot"></span><span id="statusText">connecting…</span></div>
+      <div class="disclaimer">Only scan sites you own or are authorized to test. Checks are passive &amp; non-destructive.</div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+    <header class="topbar">
+      <button class="menu-btn" id="menuBtn">☰</button>
+      <div class="topbar-title">Security Assistant</div>
+      <div class="mode-switch" id="modeSwitch">
+        <button class="mode-opt active" data-mode="assistant">🛡️ Assistant</button>
+        <button class="mode-opt" data-mode="study">🎓 Learn</button>
+        <button class="mode-opt" data-mode="research">🔬 Research</button>
+        <button class="mode-opt" data-mode="tools">🧰 Tools</button>
+        <button class="mode-opt" data-mode="library">📚 Library</button>
+        <button class="mode-opt" data-mode="arcade">🎮 Arcade</button>
+      </div>
+      <button class="voice-toggle" id="voiceToggle" title="Voice off — click to have answers spoken">🔇</button>
+      <div class="model-chip" id="modelChip">—</div>
+    </header>
+
+    <div class="chat" id="chat">
+      <!-- Welcome -->
+      <div class="welcome" id="welcome">
+        <div class="welcome-glow"></div>
+        <div class="welcome-mark"></div>
+        <h2>Let's check your security.</h2>
+        <p>Paste a website URL or ask a question. I'll run safe, non-destructive
+           checks and explain any vulnerabilities in plain language — with exactly
+           how to fix them.</p>
+        <div class="welcome-chips">
+          <button data-prompt="Scan example.com and explain what's wrong in simple terms.">Scan example.com</button>
+          <button data-prompt="Is this link safe? https://paypa1-login.verify-account.example.tk/secure">Check a suspicious link</button>
+          <button data-prompt="Analyze my server's login log for brute-force attacks.">Check for brute-force attacks</button>
+          <button data-prompt="What's the difference between HTTPS and HTTP?">Explain HTTPS simply</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="research-panel" id="researchView">
+      <div class="rv-search">
+        <input id="researchInput" placeholder="Search 250M+ papers — e.g. 'SSH brute-force detection'" autocomplete="off" />
+        <select id="researchSource" title="Source">
+          <option value="openalex">OpenAlex</option>
+          <option value="semantic_scholar">Semantic Scholar</option>
+          <option value="core">CORE</option>
+          <option value="all">All sources</option>
+        </select>
+        <input id="researchYear" type="number" placeholder="Year ≥" min="1900" max="2030" />
+        <label class="rv-oa"><input type="checkbox" id="researchOA" /> Open access</label>
+        <button id="researchBtn">Search</button>
+      </div>
+      <div class="rv-results" id="researchResults">
+        <div class="rv-hint" id="rvHint">Search the world's research — pick a source, type a topic, and go.</div>
+      </div>
+    </div>
+
+    <div class="tools-panel" id="toolsView">
+      <div class="tp-head">
+        <div class="tp-mascot" id="tpMascot"></div>
+        <div class="tp-hello">
+          <span class="tp-bubble" id="tpBubble">✨ Talos · tools ready</span>
+          <h3>Security Tools <span class="tp-count" id="toolCount"></span></h3>
+        </div>
+        <input id="toolSearch" class="tp-search" placeholder="Search tools…" autocomplete="off"/>
+      </div>
+      <div class="tp-cats" id="toolCats"></div>
+      <div class="tp-body" id="toolGrid"><div class="tp-hint">Loading tools…</div></div>
+    </div>
+
+    <div class="library-panel" id="libraryView">
+      <div class="lib-head">
+        <div class="lib-head-mascot" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none"><path d="M24 5l15 5v11c0 9.5-6.4 17-15 21-8.6-4-15-11.5-15-21V10l15-5z" fill="rgba(46,230,196,.16)" stroke="var(--accent)" stroke-width="2"/><circle cx="19" cy="23" r="2.4" fill="#e8eefb"/><circle cx="29" cy="23" r="2.4" fill="#e8eefb"/><path d="M19 30c2.6 2.2 7.4 2.2 10 0" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/></svg>
+        </div>
+        <div class="lib-head-text">
+          <h3>Resource Library</h3>
+          <span>Upload your books &amp; PDFs — Talos turns them into page-numbered text you can search, by page, right inside chat.</span>
+        </div>
+        <div class="lib-count" id="libCount" hidden></div>
+      </div>
+      <label class="lib-drop" id="libDrop">
+        <input type="file" id="libFile" accept=".pdf,.txt,.md,.markdown" hidden multiple />
+        <div class="lib-drop-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#04121b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4"/><path d="M7 9l5-5 5 5"/><path d="M5 20h14"/></svg>
+        </div>
+        <div class="lib-drop-main">Drop a PDF / TXT / MD here, or <b>browse</b></div>
+        <div class="lib-drop-sub">Max 50 MB · PDF · TXT · MD · scanned PDFs are OCR'd automatically</div>
+      </label>
+      <div class="lib-controls">
+        <label class="lib-switch" title="OCR reads scanned / image-only PDFs (slower). Turn off to use only the embedded text layer.">
+          <input type="checkbox" id="libOcrToggle" checked />
+          <span class="lib-switch-slider"></span>
+          <span class="lib-switch-label">🔎 OCR scanned PDFs</span>
+        </label>
+        <span class="lib-controls-hint" id="libOcrHint"></span>
+      </div>
+      <div class="lib-upstatus" id="libUpStatus" hidden></div>
+      <div class="lib-search">
+        <input id="libSearchInput" placeholder="Test a keyword search across your library…" autocomplete="off" />
+        <button id="libSearchBtn">Search</button>
+      </div>
+      <div class="lib-body" id="libBody">
+        <div class="lib-hint">Your uploaded books will appear here.</div>
+      </div>
+    </div>
+
+    <!-- Arcade hub -->
+    <div class="arcade-panel" id="arcadeView" data-x="VEFMT1N7ZGF0YV9hdHRyXzFufQ==">
+      <div class="arcade-scroll" id="arcadeRoot"></div>
+    </div>
+
+    <div class="composer">
+      <div class="composer-inner">
+        <textarea id="input" rows="1" placeholder="Ask anything, or paste a website URL to scan…"></textarea>
+        <button id="send" class="send-btn" title="Send">
+          <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M3 11l18-8-8 18-2-7-8-3z"/></svg>
+        </button>
+      </div>
+      <div class="composer-hint">Talos can make mistakes — verify critical findings. Press <kbd>Enter</kbd> to send.</div>
+    </div>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.11/purify.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="/static/app.js?v=5"></script>
+<script src="/static/academy.js?v=5"></script>
+<script src="/static/arcade.js?v=4"></script>
+<script src="/static/games.js?v=3"></script>
+<script src="/static/story.js?v=1"></script>
+</body>
+</html>

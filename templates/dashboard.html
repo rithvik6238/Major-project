@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+    <title>AI Brute Force Detector</title>
+
+    <style>
+
+        body{
+            font-family: Arial;
+            background:#0f172a;
+            color:white;
+            padding:20px;
+        }
+
+        table{
+            width:100%;
+            border-collapse: collapse;
+        }
+
+        th,td{
+            padding:12px;
+            border:1px solid #333;
+            text-align:center;
+        }
+
+        th{
+            background:#1e293b;
+        }
+
+        tr:nth-child(even){
+            background:#111827;
+        }
+
+        .danger{
+            color:red;
+            font-weight:bold;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<h1>AI-Powered Brute Force Detection Dashboard</h1>
+
+<h3>Total IPs Detected: {{ total }}</h3>
+
+<h3>High Risk Attacks: {{ high_risk }}</h3>
+
+<img src="{{ url_for('static', filename='chart.png') }}"
+     width="700">
+
+<br><br>
+
+<table>
+
+<tr>
+    <th>IP Address</th>
+    <th>Failed Attempts</th>
+    <th>Status</th>
+    <th>AI Confidence</th>
+</tr>
+
+{% for attack in attacks %}
+
+<tr>
+
+    <td>{{ attack.ip }}</td>
+
+    <td>{{ attack.attempts }}</td>
+
+    <td class="danger">
+        {{ attack.status }}
+    </td>
+
+    <td>{{ attack.confidence }}%</td>
+
+</tr>
+
+{% endfor %}
+
+</table>
+
+</body>
+</html>
